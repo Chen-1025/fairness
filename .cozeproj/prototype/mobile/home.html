@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/jquery/jquery-3.7.1.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/lucide/lucide-1.11.0.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/tailwindcss/tailwindcss-browser-4.2.4.min.js"></script>
+
+  <style type="text/tailwindcss">
+    @theme {
+      /* === 品牌色（游戏风 - 霓虹紫粉青黄） === */
+      --color-primary:              #8B5CF6;
+      --color-primary-container:    rgba(139, 92, 246, 0.15);
+      --color-on-primary:           #ffffff;
+      
+      /* === 背景 / 表面（深色游戏风） === */
+      --color-background:                 #080812;
+      --color-surface-container-lowest:   #0d0d1a;
+      --color-surface:                    #121220;
+      --color-surface-container:          #1a1a2e;
+      --color-surface-container-high:     #252540;
+      --color-surface-container-highest:  #2e2e4a;
+      
+      /* === 文字 === */
+      --color-on-surface:           #F8FAFC;
+      --color-on-surface-variant:   #a1a1aa;
+      
+      /* === 功能色 === */
+      --color-success:  #22c55e;
+      --color-error:    #ef4444;
+      --color-warning:  #FFE66D;
+      
+      /* === 边框 === */
+      --color-outline:          rgba(139, 92, 246, 0.3);
+      --color-outline-variant:  rgba(139, 92, 246, 0.15);
+      
+      /* === 圆角 === */
+      --radius-sm:   0.5rem;
+      --radius-md:   0.75rem;
+      --radius-lg:   1rem;
+      --radius-xl:   1.25rem;
+      --radius-2xl:  1.5rem;
+      --radius-full: 9999px;
+      
+      /* === 阴影 === */
+      --shadow-card:   0 4px 12px rgba(0, 0, 0, 0.4);
+      --shadow-float:  0 10px 25px rgba(0, 0, 0, 0.5);
+      --shadow-dialog: 0 25px 50px rgba(0, 0, 0, 0.6);
+      
+      /* === 字体 === */
+      --font-sans: system-ui, -apple-system, sans-serif;
+    }
+  </style>
+
+  <style>
+    body {
+      min-height: max(812px, 100dvh);
+      font-family: system-ui, sans-serif;
+    }
+    
+    /* 霓虹发光效果 */
+    .glow-purple {
+      box-shadow: 0 0 20px rgba(139, 92, 246, 0.5), 0 0 40px rgba(139, 92, 246, 0.3);
+    }
+    
+    .glow-pink {
+      box-shadow: 0 0 20px rgba(255, 60, 172, 0.5), 0 0 40px rgba(255, 60, 172, 0.3);
+    }
+    
+    .glow-cyan {
+      box-shadow: 0 0 20px rgba(33, 230, 193, 0.5), 0 0 40px rgba(33, 230, 193, 0.3);
+    }
+    
+    .glow-yellow {
+      box-shadow: 0 0 20px rgba(255, 230, 109, 0.5), 0 0 40px rgba(255, 230, 109, 0.3);
+    }
+    
+    /* 标题霓虹动画 */
+    .title-glow {
+      text-shadow: 
+        0 0 10px rgba(139, 92, 246, 0.8),
+        0 0 20px rgba(139, 92, 246, 0.6),
+        0 0 30px rgba(139, 92, 246, 0.4),
+        0 0 40px rgba(139, 92, 246, 0.2);
+      animation: pulse-glow 2s ease-in-out infinite;
+    }
+    
+    @keyframes pulse-glow {
+      0%, 100% {
+        text-shadow: 
+          0 0 10px rgba(139, 92, 246, 0.8),
+          0 0 20px rgba(139, 92, 246, 0.6),
+          0 0 30px rgba(139, 92, 246, 0.4),
+          0 0 40px rgba(139, 92, 246, 0.2);
+      }
+      50% {
+        text-shadow: 
+          0 0 15px rgba(139, 92, 246, 1),
+          0 0 30px rgba(139, 92, 246, 0.8),
+          0 0 45px rgba(139, 92, 246, 0.6),
+          0 0 60px rgba(139, 92, 246, 0.4);
+      }
+    }
+    
+    /* 按钮呼吸动画 */
+    .btn-breathe {
+      animation: breathe 1.5s ease-in-out infinite;
+    }
+    
+    @keyframes breathe {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+    }
+    
+    /* 苹果图标动画 */
+    .apple-float {
+      animation: float 3s ease-in-out infinite;
+    }
+    
+    .apple-float-delay-1 {
+      animation: float 3s ease-in-out 0.5s infinite;
+    }
+    
+    .apple-float-delay-2 {
+      animation: float 3s ease-in-out 1s infinite;
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+  </style>
+
+  <!-- 图片兜底 -->
+  <script>
+    document.addEventListener('error', function (e) {
+      const img = e.target;
+      if (img.tagName !== 'IMG' || img.dataset.fallback) return;
+      img.dataset.fallback = '1';
+      const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const cat = img.getAttribute('data-category') || '其他';
+      const alt = img.getAttribute('alt') || '';
+      const label = esc(alt.length > 8 ? alt.slice(0, 8) + '…' : alt);
+      const icons = { '人物': '👤', '自然风景': '🏞', '动物': '🐾', '建筑城市': '🏙', '运动体育': '⚽', '交通工具': '🚗', '食物': '🍽', '服饰时尚': '👗', '商业科技': '💼', '游戏娱乐': '🎮', '艺术': '🎨', '其他': '🖼' };
+      const icon = icons[cat] || '🖼';
+      const w = img.width || 400, h = img.height || 300;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="%23f3f4f6"/><text x="50%" y="45%" text-anchor="middle" font-size="${Math.min(w, h) * 0.18}" dominant-baseline="central">${icon}</text><text x="50%" y="68%" text-anchor="middle" font-size="${Math.min(w, h) * 0.07}" fill="%239ca3af" font-family="system-ui,sans-serif" dominant-baseline="central">${label}</text></svg>`;
+      img.src = 'data:image/svg+xml,' + svg;
+    }, true);
+  </script>
+</head>
+
+<body class="bg-background text-on-surface font-sans">
+
+  <main class="min-h-screen flex flex-col px-6 py-8 pb-[env(safe-area-inset-bottom)]">
+    <!-- @main-content:start -->
+    
+    <!-- 游戏标题区域 -->
+    <section class="flex-shrink-0 text-center pt-8 pb-6">
+      <!-- 装饰性苹果图标 -->
+      <div class="flex justify-center items-end gap-4 mb-4">
+        <i data-lucide="apple" class="w-10 h-10 text-primary apple-float opacity-60"></i>
+        <i data-lucide="apple" class="w-14 h-14 text-primary apple-float-delay-1"></i>
+        <i data-lucide="apple" class="w-10 h-10 text-primary apple-float-delay-2 opacity-60"></i>
+      </div>
+      
+      <!-- 游戏标题 -->
+      <h1 id="game-title" class="text-5xl font-bold title-glow text-primary tracking-wider">
+        苹果公平
+      </h1>
+      <p class="text-on-surface-variant text-sm mt-2 tracking-widest">APPLE FAIRNESS</p>
+    </section>
+    
+    <!-- 游戏简介区域 -->
+    <section class="flex-shrink-0 mb-6">
+      <div class="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/20">
+        <div class="flex items-center gap-2 mb-3">
+          <i data-lucide="scroll-text" class="w-5 h-5 text-primary"></i>
+          <h2 class="text-base font-semibold text-on-surface">游戏简介</h2>
+        </div>
+        <p id="game-intro" class="text-sm text-on-surface-variant leading-relaxed">
+          玩家扮演<span class="text-primary font-semibold">苹果分配者</span>，管理<span class="text-warning font-semibold">3只小猴</span>的苹果分配。目标是让尽可能多的小猴存活尽可能长的时间。
+        </p>
+      </div>
+    </section>
+    
+    <!-- 核心规则说明区域 -->
+    <section class="flex-1 mb-6">
+      <div class="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/20">
+        <div class="flex items-center gap-2 mb-4">
+          <i data-lucide="book-open" class="w-5 h-5 text-primary"></i>
+          <h2 class="text-base font-semibold text-on-surface">核心规则</h2>
+        </div>
+        
+        <!-- 摘取能力 -->
+        <div class="mb-5">
+          <h3 class="text-sm font-semibold text-warning mb-3 flex items-center gap-2">
+            <i data-lucide="hand" class="w-4 h-4"></i>
+            摘取能力
+          </h3>
+          <div class="grid grid-cols-3 gap-3">
+            <!-- 规则卡片-1号猴 -->
+            <div class="bg-surface-container rounded-xl p-3 text-center border border-outline-variant/10">
+              <div class="w-10 h-10 mx-auto mb-2 rounded-full bg-surface-container-high flex items-center justify-center">
+                <span class="text-lg font-bold text-cyan-400">1</span>
+              </div>
+              <p class="text-xs text-on-surface-variant">摘取</p>
+              <p class="text-xl font-bold text-on-surface">1<span class="text-sm text-on-surface-variant">个</span></p>
+            </div>
+            <!-- 规则卡片-2号猴 -->
+            <div class="bg-surface-container rounded-xl p-3 text-center border border-outline-variant/10">
+              <div class="w-10 h-10 mx-auto mb-2 rounded-full bg-surface-container-high flex items-center justify-center">
+                <span class="text-lg font-bold text-cyan-400">2</span>
+              </div>
+              <p class="text-xs text-on-surface-variant">摘取</p>
+              <p class="text-xl font-bold text-on-surface">2<span class="text-sm text-on-surface-variant">个</span></p>
+            </div>
+            <!-- 规则卡片-3号猴 -->
+            <div class="bg-surface-container rounded-xl p-3 text-center border border-outline-variant/10">
+              <div class="w-10 h-10 mx-auto mb-2 rounded-full bg-surface-container-high flex items-center justify-center">
+                <span class="text-lg font-bold text-cyan-400">3</span>
+              </div>
+              <p class="text-xs text-on-surface-variant">摘取</p>
+              <p class="text-xl font-bold text-on-surface">3<span class="text-sm text-on-surface-variant">个</span></p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- 需求 -->
+        <div class="mb-5">
+          <h3 class="text-sm font-semibold text-success mb-3 flex items-center gap-2">
+            <i data-lucide="heart" class="w-4 h-4"></i>
+            需求
+          </h3>
+          <div class="grid grid-cols-3 gap-3">
+            <!-- 需求卡片-1号猴 -->
+            <div class="bg-surface-container rounded-xl p-3 text-center border border-outline-variant/10">
+              <div class="w-10 h-10 mx-auto mb-2 rounded-full bg-surface-container-high flex items-center justify-center">
+                <span class="text-lg font-bold text-cyan-400">1</span>
+              </div>
+              <p class="text-xs text-on-surface-variant">需要</p>
+              <p class="text-xl font-bold text-success">3<span class="text-sm text-on-surface-variant">个</span></p>
+            </div>
+            <!-- 需求卡片-2号猴 -->
+            <div class="bg-surface-container rounded-xl p-3 text-center border border-outline-variant/10">
+              <div class="w-10 h-10 mx-auto mb-2 rounded-full bg-surface-container-high flex items-center justify-center">
+                <span class="text-lg font-bold text-cyan-400">2</span>
+              </div>
+              <p class="text-xs text-on-surface-variant">需要</p>
+              <p class="text-xl font-bold text-success">2<span class="text-sm text-on-surface-variant">个</span></p>
+            </div>
+            <!-- 需求卡片-3号猴 -->
+            <div class="bg-surface-container rounded-xl p-3 text-center border border-outline-variant/10">
+              <div class="w-10 h-10 mx-auto mb-2 rounded-full bg-surface-container-high flex items-center justify-center">
+                <span class="text-lg font-bold text-cyan-400">3</span>
+              </div>
+              <p class="text-xs text-on-surface-variant">需要</p>
+              <p class="text-xl font-bold text-success">1<span class="text-sm text-on-surface-variant">个</span></p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- 后果 -->
+        <div>
+          <h3 class="text-sm font-semibold text-error mb-3 flex items-center gap-2">
+            <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+            后果
+          </h3>
+          <div class="space-y-2">
+            <!-- 后果说明-生命 -->
+            <div class="bg-surface-container rounded-xl p-3 flex items-center gap-3 border border-outline-variant/10">
+              <div class="w-8 h-8 rounded-full bg-error/20 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="heart-crack" class="w-4 h-4 text-error"></i>
+              </div>
+              <p class="text-sm text-on-surface-variant">分配<span class="text-error font-semibold">不足</span>会扣除生命值</p>
+            </div>
+            <!-- 后果说明-效率 -->
+            <div class="bg-surface-container rounded-xl p-3 flex items-center gap-3 border border-outline-variant/10">
+              <div class="w-8 h-8 rounded-full bg-warning/20 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="trending-down" class="w-4 h-4 text-warning"></i>
+              </div>
+              <p class="text-sm text-on-surface-variant">分配<span class="text-warning font-semibold">不满</span>会降低效率</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+    <!-- 开始游戏按钮 -->
+    <section class="flex-shrink-0 pt-2 pb-4">
+      <button id="btn-start-game" 
+              class="w-full bg-primary text-on-primary py-4 rounded-2xl text-lg font-bold
+                     hover:opacity-90 active:scale-[0.98] transition-all
+                     glow-purple btn-breathe inline-flex items-center justify-center gap-3">
+        <i data-lucide="play" class="w-6 h-6"></i>
+        开始游戏
+      </button>
+    </section>
+    
+    <!-- @main-content:end -->
+  </main>
+
+  <script>
+    // 导航辅助函数（每个页面必须定义）
+    function navPush(route) {
+      console.log(`[原型演示] PUSH 到: ${route}`);
+      window.location.href = route;
+    }
+    
+    function navReplace(route) {
+      console.log(`[原型演示] REPLACE 为: ${route}`);
+      window.location.replace(route);
+    }
+    
+    function navReset(route) {
+      console.log(`[原型演示] RESET 到: ${route}`);
+      window.location.href = route;
+    }
+    
+    function navBack() {
+      console.log(`[原型演示] BACK 返回上一页`);
+      if(window.history.length > 1) window.history.back();
+    }
+    
+    $(function() {
+      // 开始游戏按钮点击事件
+      $('#btn-start-game').on('click', function() {
+        navPush('game.html');
+      });
+    });
+  </script>
+  
+  <script>lucide.createIcons();</script>
+</body>
+
+</html>

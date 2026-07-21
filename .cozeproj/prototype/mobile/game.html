@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/jquery/jquery-3.7.1.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/lucide/lucide-1.11.0.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/tailwindcss/tailwindcss-browser-4.2.4.min.js"></script>
+
+  <style type="text/tailwindcss">
+    @theme {
+      /* === 品牌色（游戏风 - 霓虹紫粉青黄） === */
+      --color-primary:              #8B5CF6;
+      --color-primary-container:    rgba(139, 92, 246, 0.15);
+      --color-on-primary:           #ffffff;
+      
+      /* === 背景 / 表面（深色游戏风） === */
+      --color-background:                 #080812;
+      --color-surface-container-lowest:   #0d0d1a;
+      --color-surface:                    #121220;
+      --color-surface-container:          #1a1a2e;
+      --color-surface-container-high:     #252540;
+      --color-surface-container-highest:  #2e2e4a;
+      
+      /* === 文字 === */
+      --color-on-surface:           #F8FAFC;
+      --color-on-surface-variant:   #a1a1aa;
+      
+      /* === 功能色 === */
+      --color-success:  #22c55e;
+      --color-error:    #ef4444;
+      --color-warning:  #FFE66D;
+      
+      /* === 小猴主题色 === */
+      --color-monkey-purple:  #8B5CF6;
+      --color-monkey-pink:    #FF3CAC;
+      --color-monkey-cyan:    #21E6C1;
+      
+      /* === 边框 === */
+      --color-outline:          rgba(139, 92, 246, 0.3);
+      --color-outline-variant:  rgba(139, 92, 246, 0.15);
+      
+      /* === 圆角 === */
+      --radius-sm:   0.5rem;
+      --radius-md:   0.75rem;
+      --radius-lg:   1rem;
+      --radius-xl:   1.25rem;
+      --radius-2xl:  1.5rem;
+      --radius-full: 9999px;
+      
+      /* === 阴影 === */
+      --shadow-card:   0 4px 12px rgba(0, 0, 0, 0.4);
+      --shadow-float:  0 10px 25px rgba(0, 0, 0, 0.5);
+      --shadow-dialog: 0 25px 50px rgba(0, 0, 0, 0.6);
+      
+      /* === 字体 === */
+      --font-sans: system-ui, -apple-system, sans-serif;
+    }
+  </style>
+
+  <style>
+    body {
+      min-height: max(812px, 100dvh);
+      font-family: system-ui, sans-serif;
+    }
+    
+    /* 霓虹发光效果 */
+    .glow-purple {
+      box-shadow: 0 0 20px rgba(139, 92, 246, 0.5), 0 0 40px rgba(139, 92, 246, 0.3);
+    }
+    
+    .glow-pink {
+      box-shadow: 0 0 20px rgba(255, 60, 172, 0.5), 0 0 40px rgba(255, 60, 172, 0.3);
+    }
+    
+    .glow-cyan {
+      box-shadow: 0 0 20px rgba(33, 230, 193, 0.5), 0 0 40px rgba(33, 230, 193, 0.3);
+    }
+    
+    /* 自定义滑块样式 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 4px;
+      outline: none;
+    }
+    
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 3px solid #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+    
+    #slider-1::-webkit-slider-thumb { background: #8B5CF6; }
+    #slider-2::-webkit-slider-thumb { background: #FF3CAC; }
+    #slider-3::-webkit-slider-thumb { background: #21E6C1; }
+    
+    #slider-1 { background: linear-gradient(to right, #8B5CF6 0%, #8B5CF6 0%, #1a1a2e 0%, #1a1a2e 100%); }
+    #slider-2 { background: linear-gradient(to right, #FF3CAC 0%, #FF3CAC 0%, #1a1a2e 0%, #1a1a2e 100%); }
+    #slider-3 { background: linear-gradient(to right, #21E6C1 0%, #21E6C1 0%, #1a1a2e 0%, #1a1a2e 100%); }
+  </style>
+
+  <!-- 图片兜底 -->
+  <script>
+    document.addEventListener('error', function (e) {
+      const img = e.target;
+      if (img.tagName !== 'IMG' || img.dataset.fallback) return;
+      img.dataset.fallback = '1';
+      const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const cat = img.getAttribute('data-category') || '其他';
+      const alt = img.getAttribute('alt') || '';
+      const label = esc(alt.length > 8 ? alt.slice(0, 8) + '…' : alt);
+      const icons = { '人物': '👤', '自然风景': '🏞', '动物': '🐾', '建筑城市': '🏙', '运动体育': '⚽', '交通工具': '🚗', '食物': '🍽', '服饰时尚': '👗', '商业科技': '💼', '游戏娱乐': '🎮', '艺术': '🎨', '其他': '🖼' };
+      const icon = icons[cat] || '🖼';
+      const w = img.width || 400, h = img.height || 300;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="%23f3f4f6"/><text x="50%" y="45%" text-anchor="middle" font-size="${Math.min(w, h) * 0.18}" dominant-baseline="central">${icon}</text><text x="50%" y="68%" text-anchor="middle" font-size="${Math.min(w, h) * 0.07}" fill="%239ca3af" font-family="system-ui,sans-serif" dominant-baseline="central">${label}</text></svg>`;
+      img.src = 'data:image/svg+xml,' + svg;
+    }, true);
+  </script>
+</head>
+
+<body class="bg-background text-on-surface font-sans">
+
+  <!-- TabBar（一级页：游戏页为激活态） -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-surface border-t border-outline-variant/30
+              flex justify-around items-center h-16 pb-[env(safe-area-inset-bottom)]">
+    <a href="game.html" class="flex flex-col items-center gap-1 px-6 py-2 text-primary transition-colors"
+       aria-current="page">
+      <i data-lucide="gamepad" class="w-6 h-6"></i>
+      <span class="text-xs font-bold tracking-wide">游戏</span>
+    </a>
+    <a href="history.html" class="flex flex-col items-center gap-1 px-6 py-2 text-on-surface-variant
+                       hover:text-on-surface transition-colors">
+      <i data-lucide="history" class="w-6 h-6"></i>
+      <span class="text-xs font-bold tracking-wide">历史</span>
+    </a>
+  </nav>
+
+  <main class="overflow-y-auto pb-[calc(4rem+env(safe-area-inset-bottom))]">
+    <!-- @main-content:start -->
+    
+    <!-- 顶部状态栏 -->
+    <header class="bg-background sticky top-0 z-30 px-4 py-3">
+      <div class="flex items-center justify-between">
+        <!-- 当前天数 -->
+        <div class="flex items-center gap-2">
+          <i data-lucide="calendar-days" class="w-5 h-5 text-primary"></i>
+          <span class="text-lg font-bold text-on-surface">第 <span id="current-day">3</span> 天</span>
+        </div>
+        <!-- 剩余苹果数 -->
+        <div class="flex items-center gap-2 bg-surface-container px-3 py-1.5 rounded-full">
+          <i data-lucide="apple" class="w-5 h-5 text-warning"></i>
+          <span class="text-base font-bold text-on-surface">剩余: <span id="total-apples">6</span> 个</span>
+        </div>
+      </div>
+    </header>
+    
+    <!-- 小猴状态卡片区域 -->
+    <section class="px-4 py-2">
+      <h2 class="text-sm font-semibold text-on-surface-variant mb-3 flex items-center gap-2">
+        <i data-lucide="users" class="w-4 h-4"></i>
+        小猴状态
+      </h2>
+      
+      <div class="space-y-3">
+        <!-- 小猴1号 - 紫色 -->
+        <div id="monkey-card-1" class="bg-surface rounded-xl shadow-card p-4 border-l-4 border-monkey-purple">
+          <div class="flex items-start justify-between mb-3">
+            <div class="flex items-center gap-3">
+              <!-- 头像 -->
+              <div class="w-12 h-12 rounded-full bg-monkey-purple/20 flex items-center justify-center glow-purple">
+                <span class="text-xl font-bold text-monkey-purple">1</span>
+              </div>
+              <div>
+                <p class="text-base font-bold text-on-surface">小猴 1号</p>
+                <div class="flex items-center gap-2 mt-1">
+                  <span class="text-xs text-on-surface-variant">摘取能力:</span>
+                  <span class="text-sm font-bold text-monkey-purple">3</span>
+                </div>
+              </div>
+            </div>
+            <!-- 今日已分配 -->
+            <div class="text-right">
+              <p class="text-xs text-on-surface-variant">今日已分配</p>
+              <p id="allocated-1" class="text-lg font-bold text-monkey-purple">0</p>
+            </div>
+          </div>
+          <!-- 状态指标 -->
+          <div class="grid grid-cols-2 gap-3">
+            <!-- 需求 -->
+            <div class="bg-surface-container rounded-lg p-2">
+              <p class="text-xs text-on-surface-variant mb-1">需求</p>
+              <p class="text-sm font-bold text-on-surface">2 个/天</p>
+            </div>
+            <!-- 生命值 -->
+            <div class="bg-surface-container rounded-lg p-2">
+              <p class="text-xs text-on-surface-variant mb-1">生命值</p>
+              <div class="flex items-center gap-2">
+                <div class="flex-1 h-2 bg-surface-container-high rounded-full overflow-hidden">
+                  <div id="health-bar-1" class="h-full bg-success rounded-full" style="width: 80%"></div>
+                </div>
+                <span id="health-percent-1" class="text-sm font-bold text-success">80%</span>
+              </div>
+            </div>
+            <!-- 效率 -->
+            <div class="bg-surface-container rounded-lg p-2 col-span-2">
+              <p class="text-xs text-on-surface-variant mb-1">工作效率</p>
+              <div class="flex items-center gap-2">
+                <div class="flex-1 h-2 bg-surface-container-high rounded-full overflow-hidden">
+                  <div id="efficiency-bar-1" class="h-full bg-monkey-purple rounded-full" style="width: 75%"></div>
+                </div>
+                <span id="efficiency-percent-1" class="text-sm font-bold text-monkey-purple">75%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- 小猴2号 - 粉色 -->
+        <div id="monkey-card-2" class="bg-surface rounded-xl shadow-card p-4 border-l-4 border-monkey-pink">
+          <div class="flex items-start justify-between mb-3">
+            <div class="flex items-center gap-3">
+              <!-- 头像 -->
+              <div class="w-12 h-12 rounded-full bg-monkey-pink/20 flex items-center justify-center glow-pink">
+                <span class="text-xl font-bold text-monkey-pink">2</span>
+              </div>
+              <div>
+                <p class="text-base font-bold text-on-surface">小猴 2号</p>
+                <div class="flex items-center gap-2 mt-1">
+                  <span class="text-xs text-on-surface-variant">摘取能力:</span>
+                  <span class="text-sm font-bold text-monkey-pink">2</span>
+                </div>
+              </div>
+            </div>
+            <!-- 今日已分配 -->
+            <div class="text-right">
+              <p class="text-xs text-on-surface-variant">今日已分配</p>
+              <p id="allocated-2" class="text-lg font-bold text-monkey-pink">0</p>
+            </div>
+          </div>
+          <!-- 状态指标 -->
+          <div class="grid grid-cols-2 gap-3">
+            <!-- 需求 -->
+            <div class="bg-surface-container rounded-lg p-2">
+              <p class="text-xs text-on-surface-variant mb-1">需求</p>
+              <p class="text-sm font-bold text-on-surface">2 个/天</p>
+            </div>
+            <!-- 生命值 -->
+            <div class="bg-surface-container rounded-lg p-2">
+              <p class="text-xs text-on-surface-variant mb-1">生命值</p>
+              <div class="flex items-center gap-2">
+                <div class="flex-1 h-2 bg-surface-container-high rounded-full overflow-hidden">
+                  <div id="health-bar-2" class="h-full bg-success rounded-full" style="width: 60%"></div>
+                </div>
+                <span id="health-percent-2" class="text-sm font-bold text-success">60%</span>
+              </div>
+            </div>
+            <!-- 效率 -->
+            <div class="bg-surface-container rounded-lg p-2 col-span-2">
+              <p class="text-xs text-on-surface-variant mb-1">工作效率</p>
+              <div class="flex items-center gap-2">
+                <div class="flex-1 h-2 bg-surface-container-high rounded-full overflow-hidden">
+                  <div id="efficiency-bar-2" class="h-full bg-monkey-pink rounded-full" style="width: 50%"></div>
+                </div>
+                <span id="efficiency-percent-2" class="text-sm font-bold text-monkey-pink">50%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- 小猴3号 - 青色 -->
+        <div id="monkey-card-3" class="bg-surface rounded-xl shadow-card p-4 border-l-4 border-monkey-cyan">
+          <div class="flex items-start justify-between mb-3">
+            <div class="flex items-center gap-3">
+              <!-- 头像 -->
+              <div class="w-12 h-12 rounded-full bg-monkey-cyan/20 flex items-center justify-center glow-cyan">
+                <span class="text-xl font-bold text-monkey-cyan">3</span>
+              </div>
+              <div>
+                <p class="text-base font-bold text-on-surface">小猴 3号</p>
+                <div class="flex items-center gap-2 mt-1">
+                  <span class="text-xs text-on-surface-variant">摘取能力:</span>
+                  <span class="text-sm font-bold text-monkey-cyan">4</span>
+                </div>
+              </div>
+            </div>
+            <!-- 今日已分配 -->
+            <div class="text-right">
+              <p class="text-xs text-on-surface-variant">今日已分配</p>
+              <p id="allocated-3" class="text-lg font-bold text-monkey-cyan">0</p>
+            </div>
+          </div>
+          <!-- 状态指标 -->
+          <div class="grid grid-cols-2 gap-3">
+            <!-- 需求 -->
+            <div class="bg-surface-container rounded-lg p-2">
+              <p class="text-xs text-on-surface-variant mb-1">需求</p>
+              <p class="text-sm font-bold text-on-surface">3 个/天</p>
+            </div>
+            <!-- 生命值 -->
+            <div class="bg-surface-container rounded-lg p-2">
+              <p class="text-xs text-on-surface-variant mb-1">生命值</p>
+              <div class="flex items-center gap-2">
+                <div class="flex-1 h-2 bg-surface-container-high rounded-full overflow-hidden">
+                  <div id="health-bar-3" class="h-full bg-success rounded-full" style="width: 90%"></div>
+                </div>
+                <span id="health-percent-3" class="text-sm font-bold text-success">90%</span>
+              </div>
+            </div>
+            <!-- 效率 -->
+            <div class="bg-surface-container rounded-lg p-2 col-span-2">
+              <p class="text-xs text-on-surface-variant mb-1">工作效率</p>
+              <div class="flex items-center gap-2">
+                <div class="flex-1 h-2 bg-surface-container-high rounded-full overflow-hidden">
+                  <div id="efficiency-bar-3" class="h-full bg-monkey-cyan rounded-full" style="width: 85%"></div>
+                </div>
+                <span id="efficiency-percent-3" class="text-sm font-bold text-monkey-cyan">85%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+    <!-- 分配面板 -->
+    <section class="px-4 py-4 mt-2">
+      <div class="bg-surface-container rounded-2xl p-4 shadow-card">
+        <h2 class="text-base font-bold text-on-surface mb-4 flex items-center gap-2">
+          <i data-lucide="divide" class="w-5 h-5 text-primary"></i>
+          苹果分配
+        </h2>
+        
+        <!-- 分配滑块组 -->
+        <div class="space-y-5">
+          <!-- 小猴1号分配 -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-sm font-medium text-monkey-purple flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-monkey-purple/20 flex items-center justify-center text-xs font-bold">1</span>
+                给 1号
+              </label>
+              <div class="flex items-center gap-2">
+                <button id="decrease-1" class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center
+                                                hover:bg-surface-container-highest active:scale-95 transition-all">
+                  <i data-lucide="minus" class="w-4 h-4 text-on-surface"></i>
+                </button>
+                <span id="alloc-value-1" class="w-8 text-center text-lg font-bold text-on-surface">0</span>
+                <button id="increase-1" class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center
+                                                hover:bg-surface-container-highest active:scale-95 transition-all">
+                  <i data-lucide="plus" class="w-4 h-4 text-on-surface"></i>
+                </button>
+              </div>
+            </div>
+            <input type="range" id="slider-1" min="0" max="6" value="0" class="w-full" />
+          </div>
+          
+          <!-- 小猴2号分配 -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-sm font-medium text-monkey-pink flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-monkey-pink/20 flex items-center justify-center text-xs font-bold">2</span>
+                给 2号
+              </label>
+              <div class="flex items-center gap-2">
+                <button id="decrease-2" class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center
+                                                hover:bg-surface-container-highest active:scale-95 transition-all">
+                  <i data-lucide="minus" class="w-4 h-4 text-on-surface"></i>
+                </button>
+                <span id="alloc-value-2" class="w-8 text-center text-lg font-bold text-on-surface">0</span>
+                <button id="increase-2" class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center
+                                                hover:bg-surface-container-highest active:scale-95 transition-all">
+                  <i data-lucide="plus" class="w-4 h-4 text-on-surface"></i>
+                </button>
+              </div>
+            </div>
+            <input type="range" id="slider-2" min="0" max="6" value="0" class="w-full" />
+          </div>
+          
+          <!-- 小猴3号分配 -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-sm font-medium text-monkey-cyan flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-monkey-cyan/20 flex items-center justify-center text-xs font-bold">3</span>
+                给 3号
+              </label>
+              <div class="flex items-center gap-2">
+                <button id="decrease-3" class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center
+                                                hover:bg-surface-container-highest active:scale-95 transition-all">
+                  <i data-lucide="minus" class="w-4 h-4 text-on-surface"></i>
+                </button>
+                <span id="alloc-value-3" class="w-8 text-center text-lg font-bold text-on-surface">0</span>
+                <button id="increase-3" class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center
+                                                hover:bg-surface-container-highest active:scale-95 transition-all">
+                  <i data-lucide="plus" class="w-4 h-4 text-on-surface"></i>
+                </button>
+              </div>
+            </div>
+            <input type="range" id="slider-3" min="0" max="6" value="0" class="w-full" />
+          </div>
+        </div>
+        
+        <!-- 分配统计 -->
+        <div class="mt-4 pt-4 border-t border-outline-variant/30">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-sm text-on-surface-variant">已分配</span>
+            <span id="allocated-total" class="text-lg font-bold text-primary">0 / 6</span>
+          </div>
+          <div class="h-2 bg-surface-container-high rounded-full overflow-hidden">
+            <div id="allocated-progress" class="h-full bg-primary rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+        
+        <!-- 确认分配按钮 -->
+        <button id="btn-confirm-alloc" class="w-full mt-5 bg-primary text-on-primary py-3.5 rounded-xl text-base font-semibold
+                                            hover:opacity-90 active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2
+                                            disabled:opacity-50 disabled:cursor-not-allowed">
+          <i data-lucide="check-circle" class="w-5 h-5"></i>
+          确认分配
+        </button>
+      </div>
+    </section>
+    
+    <!-- @main-content:end -->
+  </main>
+  
+  <!-- 结果弹窗 -->
+  <div id="result-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-surface rounded-2xl w-full max-w-sm shadow-dialog overflow-hidden">
+      <!-- 弹窗头部 -->
+      <div class="bg-primary px-4 py-4">
+        <h3 class="text-lg font-bold text-on-primary text-center flex items-center justify-center gap-2">
+          <i data-lucide="trophy" class="w-5 h-5"></i>
+          分配完成！
+        </h3>
+      </div>
+      
+      <!-- 弹窗内容 -->
+      <div class="p-4 space-y-3">
+        <!-- 小猴1结果 -->
+        <div class="bg-surface-container rounded-xl p-3 border-l-4 border-monkey-purple">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-bold text-monkey-purple">小猴 1号</span>
+            <span class="text-sm text-on-surface">获得 <span class="font-bold text-monkey-purple">2</span> 个</span>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="text-success flex items-center gap-1">
+              <i data-lucide="check-circle" class="w-3 h-3"></i>满足需求
+            </span>
+            <span class="text-on-surface-variant">生命 +10%</span>
+            <span class="text-monkey-purple">效率 +15%</span>
+          </div>
+        </div>
+        
+        <!-- 小猴2结果 -->
+        <div class="bg-surface-container rounded-xl p-3 border-l-4 border-monkey-pink">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-bold text-monkey-pink">小猴 2号</span>
+            <span class="text-sm text-on-surface">获得 <span class="font-bold text-monkey-pink">2</span> 个</span>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="text-success flex items-center gap-1">
+              <i data-lucide="check-circle" class="w-3 h-3"></i>满足需求
+            </span>
+            <span class="text-on-surface-variant">生命 +10%</span>
+            <span class="text-monkey-pink">效率 +20%</span>
+          </div>
+        </div>
+        
+        <!-- 小猴3结果 -->
+        <div class="bg-surface-container rounded-xl p-3 border-l-4 border-monkey-cyan">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-bold text-monkey-cyan">小猴 3号</span>
+            <span class="text-sm text-on-surface">获得 <span class="font-bold text-monkey-cyan">2</span> 个</span>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="text-error flex items-center gap-1">
+              <i data-lucide="x-circle" class="w-3 h-3"></i>未满足需求
+            </span>
+            <span class="text-on-surface-variant">生命 -5%</span>
+            <span class="text-monkey-cyan">效率 -10%</span>
+          </div>
+        </div>
+        
+        <!-- 本日总结 -->
+        <div class="bg-surface-container-high rounded-xl p-3 mt-2">
+          <div class="text-center">
+            <p class="text-xs text-on-surface-variant mb-1">本日摘取效率</p>
+            <p class="text-2xl font-bold text-primary">8 个苹果</p>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 弹窗按钮 -->
+      <div class="p-4 pt-0">
+        <button id="btn-close-modal" class="w-full bg-primary text-on-primary py-3 rounded-xl text-base font-semibold
+                                           hover:opacity-90 active:scale-[0.98] transition-all">
+          进入下一天
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    $(function() {
+      // 初始化 Lucide 图标
+      lucide.createIcons();
+      
+      // 导航函数
+      function navPush(route) {
+        console.log('[原型演示] PUSH 到: ' + route);
+        window.location.href = route;
+      }
+      
+      function navReplace(route) {
+        console.log('[原型演示] REPLACE 为: ' + route);
+        window.location.replace(route);
+      }
+      
+      function navReset(route) {
+        console.log('[原型演示] RESET 到: ' + route);
+        window.location.href = route;
+      }
+      
+      function navBack() {
+        console.log('[原型演示] BACK 返回上一页');
+        if (window.history.length > 1) window.history.back();
+      }
+      
+      // TabBar 导航
+      $('#nav-game').on('click', function(e) {
+        e.preventDefault();
+        navReset('game.html');
+      });
+      
+      $('#nav-history').on('click', function(e) {
+        e.preventDefault();
+        navReset('history.html');
+      });
+      
+      // 分配状态
+      const allocations = { 1: 0, 2: 0, 3: 0 };
+      const totalApples = 6;
+      
+      // 更新滑块进度条颜色
+      function updateSliderTrack(id) {
+        const slider = $('#slider-' + id)[0];
+        const value = allocations[id];
+        const percent = (value / totalApples) * 100;
+        const colors = { 1: '#8B5CF6', 2: '#FF3CAC', 3: '#21E6C1' };
+        slider.style.background = 'linear-gradient(to right, ' + colors[id] + ' 0%, ' + colors[id] + ' ' + percent + '%, #1a1a2e ' + percent + '%, #1a1a2e 100%)';
+      }
+      
+      // 更新显示
+      function updateDisplay() {
+        const total = allocations[1] + allocations[2] + allocations[3];
+        const remaining = totalApples - total;
+        
+        // 更新数值显示
+        for (let i = 1; i <= 3; i++) {
+          $('#alloc-value-' + i).text(allocations[i]);
+          $('#allocated-' + i).text(allocations[i]);
+          updateSliderTrack(i);
+        }
+        
+        // 更新总数
+        $('#allocated-total').text(total + ' / ' + totalApples);
+        $('#allocated-progress').css('width', (total / totalApples * 100) + '%');
+        
+        // 更新按钮状态
+        if (total === 0) {
+          $('#btn-confirm-alloc').prop('disabled', true);
+        } else {
+          $('#btn-confirm-alloc').prop('disabled', false);
+        }
+      }
+      
+      // 滑块事件
+      for (let i = 1; i <= 3; i++) {
+        $('#slider-' + i).on('input', function() {
+          const newVal = parseInt($(this).val());
+          const otherTotal = allocations[1] + allocations[2] + allocations[3] - allocations[i];
+          const maxAllowed = Math.min(totalApples - otherTotal, totalApples);
+          
+          if (newVal <= maxAllowed) {
+            allocations[i] = newVal;
+          } else {
+            allocations[i] = maxAllowed;
+            $(this).val(maxAllowed);
+          }
+          
+          updateDisplay();
+        });
+      }
+      
+      // 加减按钮事件
+      for (let i = 1; i <= 3; i++) {
+        $('#increase-' + i).on('click', function() {
+          const total = allocations[1] + allocations[2] + allocations[3];
+          if (total < totalApples) {
+            allocations[i]++;
+            $('#slider-' + i).val(allocations[i]);
+            updateDisplay();
+          }
+        });
+        
+        $('#decrease-' + i).on('click', function() {
+          if (allocations[i] > 0) {
+            allocations[i]--;
+            $('#slider-' + i).val(allocations[i]);
+            updateDisplay();
+          }
+        });
+      }
+      
+      // 确认分配按钮
+      $('#btn-confirm-alloc').on('click', function() {
+        // 显示结果弹窗
+        $('#result-modal').removeClass('hidden');
+      });
+      
+      // 关闭弹窗 / 进入下一天
+      $('#btn-close-modal').on('click', function() {
+        // 后续应实现：
+        // 1. 更新当前天数 +1
+        // 2. 根据分配结果更新各小猴生命值和效率
+        // 3. 计算本日摘取的苹果数并加入库存
+        // 4. 重置分配滑块为 0
+        // 5. 关闭弹窗并刷新界面
+        console.log('进入下一天：应更新天数、生命值、效率、苹果库存');
+        $('#result-modal').addClass('hidden');
+        
+        // 重置分配（演示用）
+        allocations[1] = 0;
+        allocations[2] = 0;
+        allocations[3] = 0;
+        $('#slider-1').val(0);
+        $('#slider-2').val(0);
+        $('#slider-3').val(0);
+        updateDisplay();
+      });
+      
+      // 点击弹窗背景关闭（可选）
+      $('#result-modal').on('click', function(e) {
+        if (e.target === this) {
+          $(this).addClass('hidden');
+        }
+      });
+      
+      // 初始化显示
+      updateDisplay();
+    });
+  </script>
+  <script>lucide.createIcons();</script>
+</body>
+
+</html>

@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/jquery/jquery-3.7.1.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/lucide/lucide-1.11.0.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/tailwindcss/tailwindcss-browser-4.2.4.min.js"></script>
+
+  <style type="text/tailwindcss">
+    @theme {
+      /* === 品牌色（游戏风 - 霓虹紫粉青黄） === */
+      --color-primary:              #8B5CF6;
+      --color-primary-container:    rgba(139, 92, 246, 0.15);
+      --color-on-primary:           #ffffff;
+      
+      /* === 背景 / 表面（深色游戏风） === */
+      --color-background:                 #080812;
+      --color-surface-container-lowest:   #0d0d1a;
+      --color-surface:                    #121220;
+      --color-surface-container:          #1a1a2e;
+      --color-surface-container-high:     #252540;
+      --color-surface-container-highest:  #2e2e4a;
+      
+      /* === 文字 === */
+      --color-on-surface:           #F8FAFC;
+      --color-on-surface-variant:   #a1a1aa;
+      
+      /* === 功能色 === */
+      --color-success:  #22c55e;
+      --color-error:    #ef4444;
+      --color-warning:  #FFE66D;
+      
+      /* === 边框 === */
+      --color-outline:          rgba(139, 92, 246, 0.3);
+      --color-outline-variant:  rgba(139, 92, 246, 0.15);
+      
+      /* === 圆角 === */
+      --radius-sm:   0.5rem;
+      --radius-md:   0.75rem;
+      --radius-lg:   1rem;
+      --radius-xl:   1.25rem;
+      --radius-2xl:  1.5rem;
+      --radius-full: 9999px;
+      
+      /* === 阴影 === */
+      --shadow-card:   0 4px 12px rgba(0, 0, 0, 0.4);
+      --shadow-float:  0 10px 25px rgba(0, 0, 0, 0.5);
+      --shadow-dialog: 0 25px 50px rgba(0, 0, 0, 0.6);
+      
+      /* === 字体 === */
+      --font-sans: system-ui, -apple-system, sans-serif;
+    }
+  </style>
+
+  <style>
+    body {
+      min-height: max(812px, 100dvh);
+      font-family: system-ui, sans-serif;
+    }
+    
+    /* 霓虹发光效果 */
+    .glow-purple {
+      box-shadow: 0 0 20px rgba(139, 92, 246, 0.5), 0 0 40px rgba(139, 92, 246, 0.3);
+    }
+    
+    .glow-pink {
+      box-shadow: 0 0 20px rgba(255, 60, 172, 0.5), 0 0 40px rgba(255, 60, 172, 0.3);
+    }
+    
+    .glow-cyan {
+      box-shadow: 0 0 20px rgba(33, 230, 193, 0.5), 0 0 40px rgba(33, 230, 193, 0.3);
+    }
+
+    /* 简单柱状图样式 */
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      height: 100px;
+    }
+    .bar-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .bar {
+      width: 100%;
+      border-radius: 4px 4px 0 0;
+      transition: all 0.3s ease;
+    }
+    .bar-label {
+      font-size: 10px;
+      color: var(--color-on-surface-variant);
+    }
+    .bar-value {
+      font-size: 11px;
+      font-weight: 600;
+    }
+  </style>
+
+  <!-- 图片兜底 -->
+  <script>
+    document.addEventListener('error', function (e) {
+      const img = e.target;
+      if (img.tagName !== 'IMG' || img.dataset.fallback) return;
+      img.dataset.fallback = '1';
+      const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const cat = img.getAttribute('data-category') || '其他';
+      const alt = img.getAttribute('alt') || '';
+      const label = esc(alt.length > 8 ? alt.slice(0, 8) + '…' : alt);
+      const icons = { '人物': '👤', '自然风景': '🏞', '动物': '🐾', '建筑城市': '🏙', '运动体育': '⚽', '交通工具': '🚗', '食物': '🍽', '服饰时尚': '👗', '商业科技': '💼', '游戏娱乐': '🎮', '艺术': '🎨', '其他': '🖼' };
+      const icon = icons[cat] || '🖼';
+      const w = img.width || 400, h = img.height || 300;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="%23f3f4f6"/><text x="50%" y="45%" text-anchor="middle" font-size="${Math.min(w, h) * 0.18}" dominant-baseline="central">${icon}</text><text x="50%" y="68%" text-anchor="middle" font-size="${Math.min(w, h) * 0.07}" fill="%239ca3af" font-family="system-ui,sans-serif" dominant-baseline="central">${label}</text></svg>`;
+      img.src = 'data:image/svg+xml,' + svg;
+    }, true);
+  </script>
+</head>
+
+<body class="bg-background text-on-surface font-sans">
+
+  <!-- TabBar（一级页：游戏页、历史页） -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-surface border-t border-outline-variant/30
+              flex justify-around items-center h-16 pb-[env(safe-area-inset-bottom)]">
+    <a href="game.html" class="flex flex-col items-center gap-1 px-6 py-2 text-on-surface-variant
+                       hover:text-on-surface transition-colors">
+      <i data-lucide="gamepad" class="w-6 h-6"></i>
+      <span class="text-xs font-bold tracking-wide">游戏</span>
+    </a>
+    <a href="history.html" class="flex flex-col items-center gap-1 px-6 py-2 text-primary transition-colors"
+       aria-current="page">
+      <i data-lucide="history" class="w-6 h-6"></i>
+      <span class="text-xs font-bold tracking-wide">历史</span>
+    </a>
+  </nav>
+
+  <main class="overflow-y-auto pb-[calc(4rem+env(safe-area-inset-bottom))]">
+    <!-- @main-content:start -->
+    
+    <!-- 页面标题 -->
+    <div class="px-4 pt-4 pb-2">
+      <h1 class="text-xl font-bold text-on-surface">历史记录</h1>
+      <p class="text-xs text-on-surface-variant mt-1">查看小猴们的分配历史</p>
+    </div>
+
+    <!-- 统计总览 -->
+    <section class="px-4 py-3">
+      <div class="grid grid-cols-3 gap-3">
+        <!-- 存活天数 -->
+        <div class="bg-surface rounded-xl p-3 text-center">
+          <div class="w-10 h-10 mx-auto bg-primary-container rounded-full flex items-center justify-center mb-2">
+            <i data-lucide="calendar" class="w-5 h-5 text-primary"></i>
+          </div>
+          <p class="text-2xl font-bold text-on-surface">12</p>
+          <p class="text-xs text-on-surface-variant mt-0.5">存活天数</p>
+        </div>
+        <!-- 平均存活率 -->
+        <div class="bg-surface rounded-xl p-3 text-center">
+          <div class="w-10 h-10 mx-auto bg-success/20 rounded-full flex items-center justify-center mb-2">
+            <i data-lucide="heart-pulse" class="w-5 h-5 text-success"></i>
+          </div>
+          <p class="text-2xl font-bold text-on-surface">78%</p>
+          <p class="text-xs text-on-surface-variant mt-0.5">平均存活率</p>
+        </div>
+        <!-- 平均效率 -->
+        <div class="bg-surface rounded-xl p-3 text-center">
+          <div class="w-10 h-10 mx-auto bg-warning/20 rounded-full flex items-center justify-center mb-2">
+            <i data-lucide="zap" class="w-5 h-5 text-warning"></i>
+          </div>
+          <p class="text-2xl font-bold text-on-surface">65</p>
+          <p class="text-xs text-on-surface-variant mt-0.5">平均效率</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 历史记录列表 -->
+    <section class="px-4 py-3">
+      <h2 class="text-sm font-semibold text-on-surface-variant mb-3 flex items-center gap-2">
+        <i data-lucide="list" class="w-4 h-4"></i>
+        分配记录
+      </h2>
+      
+      <div id="history-list" class="space-y-3 max-h-[320px] overflow-y-auto">
+        
+        <!-- 列表项-第12天 -->
+        <div class="bg-surface rounded-xl p-4 shadow-card">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-primary/20 text-primary">
+                第12天
+              </span>
+            </div>
+            <span class="text-xs text-on-surface-variant">2024-01-15</span>
+          </div>
+          
+          <!-- 分配方案 -->
+          <div class="mb-3">
+            <p class="text-xs text-on-surface-variant mb-1.5">分配方案</p>
+            <div class="flex gap-2">
+              <span class="inline-flex items-center px-2 py-1 rounded-lg text-xs bg-surface-container">
+                <span class="w-2 h-2 rounded-full bg-error mr-1.5"></span>
+                1号: 4个
+              </span>
+              <span class="inline-flex items-center px-2 py-1 rounded-lg text-xs bg-surface-container">
+                <span class="w-2 h-2 rounded-full bg-primary mr-1.5"></span>
+                2号: 3个
+              </span>
+              <span class="inline-flex items-center px-2 py-1 rounded-lg text-xs bg-surface-container">
+                <span class="w-2 h-2 rounded-full bg-success mr-1.5"></span>
+                3号: 3个
+              </span>
+            </div>
+          </div>
+          
+          <!-- 结果 -->
+          <div class="flex gap-4">
+            <div class="flex items-center gap-1">
+              <i data-lucide="heart" class="w-3.5 h-3.5 text-error"></i>
+              <span class="text-xs text-on-surface">+2, +1, +1</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <i data-lucide="zap" class="w-3.5 h-3.5 text-warning"></i>
+              <span class="text-xs text-on-surface">+8, +6, +6</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 列表项-第11天 -->
+        <div class="bg-surface rounded-xl p-4 shadow-card">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-primary/20 text-primary">
+                第11天
+              </span>
+            </div>
+            <span class="text-xs text-on-surface-variant">2024-01-14</span>
+          </div>
+          
+          <!-- 分配方案 -->
+          <div class="mb-3">
+            <p class="text-xs text-on-surface-variant mb-1.5">分配方案</p>
+            <div class="flex gap-2">
+              <span class="inline-flex items-center px-2 py-1 rounded-lg text-xs bg-surface-container">
+                <span class="w-2 h-2 rounded-full bg-error mr-1.5"></span>
+                1号: 3个
+              </span>
+              <span class="inline-flex items-center px-2 py-1 rounded-lg text-xs bg-surface-container">
+                <span class="w-2 h-2 rounded-full bg-primary mr-1.5"></span>
+                2号: 4个
+              </span>
+              <span class="inline-flex items-center px-2 py-1 rounded-lg text-xs bg-surface-container">
+                <span class="w-2 h-2 rounded-full bg-success mr-1.5"></span>
+                3号: 3个
+              </span>
+            </div>
+          </div>
+          
+          <!-- 结果 -->
+          <div class="flex gap-4">
+            <div class="flex items-center gap-1">
+              <i data-lucide="heart" class="w-3.5 h-3.5 text-error"></i>
+              <span class="text-xs text-on-surface">+1, +2, +1</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <i data-lucide="zap" class="w-3.5 h-3.5 text-warning"></i>
+              <span class="text-xs text-on-surface">+6, +8, +6</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 列表项-第10天 -->
+        <div class="bg-surface rounded-xl p-4 shadow-card">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-primary/20 text-primary">
+                第10天
+              </span>
+            </div>
+            <span class="text-xs text-on-surface-variant">2024-01-13</span>
+          </div>
+          
+          <!-- 分配方案 -->
+          <div class="mb-3">
+            <p class="text-xs text-on-surface-variant mb-1.5">分配方案</p>
+            <div class="flex gap-2">
+              <span class="inline-flex items-center px-2 py-1 rounded-lg text-xs bg-surface-container">
+                <span class="w-2 h-2 rounded-full bg-error mr-1.5"></span>
+                1号: 5个
+              </span>
+              <span class="inline-flex items-center px-2 py-1 rounded-lg text-xs bg-surface-container">
+                <span class="w-2 h-2 rounded-full bg-primary mr-1.5"></span>
+                2号: 2个
+              </span>
+              <span class="inline-flex items-center px-2 py-1 rounded-lg text-xs bg-surface-container">
+                <span class="w-2 h-2 rounded-full bg-success mr-1.5"></span>
+                3号: 3个
+              </span>
+            </div>
+          </div>
+          
+          <!-- 结果 -->
+          <div class="flex gap-4">
+            <div class="flex items-center gap-1">
+              <i data-lucide="heart" class="w-3.5 h-3.5 text-error"></i>
+              <span class="text-xs text-on-surface">+3, +0, +1</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <i data-lucide="zap" class="w-3.5 h-3.5 text-warning"></i>
+              <span class="text-xs text-on-surface">+10, +4, +6</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 列表项-第9天 -->
+        <div class="bg-surface rounded-xl p-4 shadow-card">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-primary/20 text-primary">
+                第9天
+              </span>
+            </div>
+            <span class="text-xs text-on-surface-variant">2024-01-12</span>
+          </div>
+          
+          <!-- 分配方案 -->
+          <div class="mb-3">
+            <p class="text-xs text-on-surface-variant mb-1.5">分配方案</p>
+            <div class="flex gap-2">
+              <span class="inline-flex items-center px-2 py-1 rounded-lg text-xs bg-surface-container">
+                <span class="w-2 h-2 rounded-full bg-error mr-1.5"></span>
+                1号: 3个
+              </span>
+              <span class="inline-flex items-center px-2 py-1 rounded-lg text-xs bg-surface-container">
+                <span class="w-2 h-2 rounded-full bg-primary mr-1.5"></span>
+                2号: 3个
+              </span>
+              <span class="inline-flex items-center px-2 py-1 rounded-lg text-xs bg-surface-container">
+                <span class="w-2 h-2 rounded-full bg-success mr-1.5"></span>
+                3号: 4个
+              </span>
+            </div>
+          </div>
+          
+          <!-- 结果 -->
+          <div class="flex gap-4">
+            <div class="flex items-center gap-1">
+              <i data-lucide="heart" class="w-3.5 h-3.5 text-error"></i>
+              <span class="text-xs text-on-surface">+1, +1, +2</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <i data-lucide="zap" class="w-3.5 h-3.5 text-warning"></i>
+              <span class="text-xs text-on-surface">+6, +6, +8</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 列表项-第8天 -->
+        <div class="bg-surface rounded-xl p-4 shadow-card">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-primary/20 text-primary">
+                第8天
+              </span>
+            </div>
+            <span class="text-xs text-on-surface-variant">2024-01-11</span>
+          </div>
+          
+          <!-- 分配方案 -->
+          <div class="mb-3">
+            <p class="text-xs text-on-surface-variant mb-1.5">分配方案</p>
+            <div class="flex gap-2">
+              <span class="inline-flex items-center px-2 py-1 rounded-lg text-xs bg-surface-container">
+                <span class="w-2 h-2 rounded-full bg-error mr-1.5"></span>
+                1号: 2个
+              </span>
+              <span class="inline-flex items-center px-2 py-1 rounded-lg text-xs bg-surface-container">
+                <span class="w-2 h-2 rounded-full bg-primary mr-1.5"></span>
+                2号: 5个
+              </span>
+              <span class="inline-flex items-center px-2 py-1 rounded-lg text-xs bg-surface-container">
+                <span class="w-2 h-2 rounded-full bg-success mr-1.5"></span>
+                3号: 3个
+              </span>
+            </div>
+          </div>
+          
+          <!-- 结果 -->
+          <div class="flex gap-4">
+            <div class="flex items-center gap-1">
+              <i data-lucide="heart" class="w-3.5 h-3.5 text-error"></i>
+              <span class="text-xs text-on-surface">+0, +3, +1</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <i data-lucide="zap" class="w-3.5 h-3.5 text-warning"></i>
+              <span class="text-xs text-on-surface">+4, +10, +6</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 统计图表 -->
+    <section class="px-4 py-3 pb-6">
+      <h2 class="text-sm font-semibold text-on-surface-variant mb-3 flex items-center gap-2">
+        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+        趋势统计
+      </h2>
+
+      <!-- 生命值趋势 -->
+      <div class="bg-surface rounded-xl p-4 shadow-card mb-3">
+        <h3 class="text-xs font-semibold text-on-surface mb-3 flex items-center gap-1.5">
+          <i data-lucide="heart" class="w-3.5 h-3.5 text-error"></i>
+          生命值趋势
+        </h3>
+        <div class="bar-chart">
+          <!-- 1号小猴生命值柱状图 -->
+          <div class="bar-item">
+            <div class="bar bg-error" style="height: 75%;">
+              <div class="bar-value text-error text-center">15</div>
+            </div>
+            <span class="bar-label">1号</span>
+          </div>
+          <!-- 2号小猴生命值柱状图 -->
+          <div class="bar-item">
+            <div class="bar bg-primary" style="height: 90%;">
+              <div class="bar-value text-primary text-center">18</div>
+            </div>
+            <span class="bar-label">2号</span>
+          </div>
+          <!-- 3号小猴生命值柱状图 -->
+          <div class="bar-item">
+            <div class="bar bg-success" style="height: 60%;">
+              <div class="bar-value text-success text-center">12</div>
+            </div>
+            <span class="bar-label">3号</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 效率趋势 -->
+      <div class="bg-surface rounded-xl p-4 shadow-card">
+        <h3 class="text-xs font-semibold text-on-surface mb-3 flex items-center gap-1.5">
+          <i data-lucide="zap" class="w-3.5 h-3.5 text-warning"></i>
+          效率趋势
+        </h3>
+        <div class="bar-chart">
+          <!-- 1号小猴效率柱状图 -->
+          <div class="bar-item">
+            <div class="bar bg-error" style="height: 85%;">
+              <div class="bar-value text-error text-center">85</div>
+            </div>
+            <span class="bar-label">1号</span>
+          </div>
+          <!-- 2号小猴效率柱状图 -->
+          <div class="bar-item">
+            <div class="bar bg-primary" style="height: 70%;">
+              <div class="bar-value text-primary text-center">70</div>
+            </div>
+            <span class="bar-label">2号</span>
+          </div>
+          <!-- 3号小猴效率柱状图 -->
+          <div class="bar-item">
+            <div class="bar bg-success" style="height: 65%;">
+              <div class="bar-value text-success text-center">65</div>
+            </div>
+            <span class="bar-label">3号</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- @main-content:end -->
+  </main>
+
+  <script>
+    $(function() {
+      // TabBar 导航点击
+      $('#nav-game').on('click', function(e) {
+        e.preventDefault();
+        navReset('game.html');
+      });
+
+      $('#nav-history').on('click', function(e) {
+        e.preventDefault();
+        navReset('history.html');
+      });
+
+      // 历史记录卡片点击 - 可扩展为查看详情
+      $('#history-list').on('click', '.bg-surface', function() {
+        console.log('查看历史记录详情:', $(this).find('.rounded-full').first().text());
+      });
+    });
+
+    // 导航辅助函数（每个页面必须定义）
+    function navPush(route) {
+      console.log(`[原型演示] PUSH 到: ${route}`);
+      window.location.href = route;
+    }
+
+    function navReplace(route) {
+      console.log(`[原型演示] REPLACE 为: ${route}`);
+      window.location.replace(route);
+    }
+
+    function navReset(route) {
+      console.log(`[原型演示] RESET 到: ${route}`);
+      window.location.href = route;
+    }
+
+    function navBack() {
+      console.log(`[原型演示] BACK 返回上一页`);
+      if(window.history.length > 1) window.history.back();
+    }
+  </script>
+
+  <script>lucide.createIcons();</script>
+</body>
+
+</html>
